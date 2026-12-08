@@ -1,69 +1,130 @@
-import Image from "next/image";
+'use client';
+
+// mini demo 聊天页：app/page.tsx（替换掉默认的欢迎页）
+// 只用 useState：messages 是对话列表，input 是输入框的内容。
+// 点下面三个问题就能测，跟 HomeNest Demo 同一套陷阱规矩。
+
+import { useState } from 'react';
+
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+// 点一下就能测的 3 道陷阱题
+const TEST_QUESTIONS = [
+  '马克杯能不能放微波炉？',
+  '查一下我的订单',
+  '我的灯收到破损了怎么办？',
+];
 
 export default function Home() {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { role: 'assistant', content: '你好，我是 HomeNest 的客服助手，有什么可以帮你？' },
+  ]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function send(text: string) {
+    const question = text.trim();
+    if (!question || loading) return;
+    setInput('');
+    const next: ChatMessage[] = [...messages, { role: 'user', content: question }];
+    setMessages(next);
+    setLoading(true);
+
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: next }),
+    });
+
+    // 把返回的文字流一段一段拼进最后一条助手消息
+    const reader = res.body?.getReader();
+    const decoder = new TextDecoder();
+    let answer = '';
+    setMessages([...next, { role: 'assistant', content: '' }]);
+    if (reader) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        answer += decoder.decode(value, { stream: true });
+        setMessages([...next, { role: 'assistant', content: answer }]);
+      }
+    }
+    setLoading(false);
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main style={{ maxWidth: 640, margin: '40px auto', padding: '0 16px', fontFamily: 'sans-serif' }}>
+      <h1>HomeNest 客服演示</h1>
+      <p style={{ color: '#666' }}>mini AI chat demo：只答知识库里有的，不知道就转人工。</p>
+
+      <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: 16, minHeight: 300 }}>
+        {messages.map((m, i) => (
+          <p key={i} style={{ textAlign: m.role === 'user' ? 'right' : 'left' }}>
+            <span
+              style={{
+                background: m.role === 'user' ? '#e6f0ff' : '#f5f5f5',
+                padding: '6px 10px',
+                borderRadius: 8,
+                display: 'inline-block',
+                textAlign: 'left',
+              }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              {m.content || '…'}
+            </span>
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        ))}
+      </div>
+
+      <div style={{ marginTop: 12 }}>
+        {TEST_QUESTIONS.map((q) => (
+          <button
+            key={q}
+            onClick={() => send(q)}
+            style={{
+              margin: '0 8px 8px 0',
+              padding: '6px 10px',
+              borderRadius: 16,
+              border: '1px solid #ccc',
+              background: '#fff',
+              cursor: 'pointer',
+            }}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {q}
+          </button>
+        ))}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+        style={{ display: 'flex', gap: 8, marginTop: 8 }}
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="输入你的问题…"
+          style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid #ccc' }}
+        />
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            padding: '8px 16px',
+            borderRadius: 8,
+            border: 'none',
+            background: '#111',
+            color: '#fff',
+            cursor: 'pointer',
+          }}
+        >
+          发送
+        </button>
+      </form>
+    </main>
   );
 }
