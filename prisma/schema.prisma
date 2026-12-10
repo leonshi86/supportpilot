@@ -1,0 +1,61 @@
+// prisma/schema.prisma — SupportPilot 多租户，第 1 步
+// 先用 SQLite 把模型和店铺隔离跑通，部署到 Vercel 那天（12-12）再换 PostgreSQL。
+// 模型和字段全部照 support.ts 里的接口来：Store / Product / Order / Ticket，
+// Ticket.orderId 可以是 null（查订单要单号，没单号不编），TicketStatus 是四个字符串。
+// SQLite 没有 enum，status 先用 String 存，值只取那几个，不写别的。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Store {
+  id       String    @id @default(cuid())
+  name     String
+  domain   String    @unique
+  timezone String
+  products Product[]
+  orders   Order[]
+  tickets  Ticket[]
+}
+
+model Product {
+  id              String  @id @default(cuid())
+  storeId         String
+  store           Store   @relation(fields: [storeId], references: [id])
+  name            String
+  priceCents      Int
+  inKnowledgeBase Boolean @default(false)
+
+  @@index([storeId])
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  storeId       String
+  store         Store    @relation(fields: [storeId], references: [id])
+  customerEmail String
+  status        String // 'paid' | 'shipped' | 'delivered' | 'cancelled'
+  totalCents    Int
+  tickets       Ticket[]
+
+  @@index([storeId])
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id])
+  subject   String
+  status    String // 'open' | 'waiting_customer' | 'escalated' | 'resolved'
+  createdAt DateTime @default(now())
+
+  @@index([storeId])
+  @@index([status])
+}
