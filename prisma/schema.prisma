@@ -1,8 +1,9 @@
-// prisma/schema.prisma — SupportPilot 多租户，第 1 步
-// 先用 SQLite 把模型和店铺隔离跑通，部署到 Vercel 那天（12-12）再换 PostgreSQL。
-// 模型和字段全部照 support.ts 里的接口来：Store / Product / Order / Ticket，
-// Ticket.orderId 可以是 null（查订单要单号，没单号不编），TicketStatus 是四个字符串。
-// SQLite 没有 enum，status 先用 String 存，值只取那几个，不写别的。
+// prisma/schema.prisma — SupportPilot 知识库，第 2 步
+// 在 12-05 多租户那版上只加了一个模型：KnowledgeArticle（知识条目）。
+// 每个条目属于一家店（storeId），问题和答案都存在库里，
+// 回答时先按关键词在库里查，查到才喂给 AI，查不到就说不知道、转人工。
+// 关键词存在 keywords 里，逗号隔开，比如 "微波"、"破损"。
+// 先用 SQLite 跑通，12-12 部署 Vercel 那天再换 PostgreSQL。
 
 generator client {
   provider = "prisma-client-js"
@@ -14,13 +15,14 @@ datasource db {
 }
 
 model Store {
-  id       String    @id @default(cuid())
-  name     String
-  domain   String    @unique
-  timezone String
-  products Product[]
-  orders   Order[]
-  tickets  Ticket[]
+  id        String            @id @default(cuid())
+  name      String
+  domain    String            @unique
+  timezone  String
+  products  Product[]
+  orders    Order[]
+  tickets   Ticket[]
+  articles  KnowledgeArticle[]
 }
 
 model Product {
@@ -58,4 +60,17 @@ model Ticket {
 
   @@index([storeId])
   @@index([status])
+}
+
+model KnowledgeArticle {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  // 关键词，逗号隔开。查的时候看问题里含不含这些词，含得越多越相关。
+  keywords  String
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+
+  @@index([storeId])
 }

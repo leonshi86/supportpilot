@@ -1,3 +1,8 @@
+about this project :
+1.它是什么：给中国出海小卖家用的 AI 客服，替他们半夜回英文客户消息。
+2.怎么做的：每行数据带 `storeId`，查询只查本店；问题先按 keywords 在本店知识库里打分匹配，查到才喂给 AI 回答。
+3.为什么不编：查不到任何关键词命中，就说没有确定答案、建转人工工单，不让 AI 自己编。
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
