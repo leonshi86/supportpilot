@@ -2,7 +2,7 @@
 
 AI customer support for small cross-border e-commerce stores, built around one rule: **when the answer is not in the store's knowledge base, the assistant says so and escalates to a human instead of inventing one.**
 
-> Status: working local prototype, verified with a real AI model on 2026-12-17. Live deployment is the next step; there is no public demo URL yet.
+> Status: live demo at https://supportpilot-pi-ten.vercel.app — deployed on Vercel with Neon PostgreSQL, verified with a real AI model. Chat at `/`, operator dashboard at `/dashboard`.
 
 ## What it does
 
@@ -23,7 +23,7 @@ AI customer support for small cross-border e-commerce stores, built around one r
 ## Tech stack
 
 - TypeScript, Next.js (App Router), React
-- Prisma ORM with SQLite for local development
+- Prisma ORM with PostgreSQL (Neon); SQLite was used during early local development
 - An OpenAI-compatible chat API (Moonshot Kimi in the current setup), streamed responses
 
 ## Run it locally
@@ -63,15 +63,13 @@ The six questions with no matching article (B group + the cross-store wholesale 
 - **Verbal escalation does not always create a ticket.** A ticket is auto-created only when no article matches. When an article matches but the case still needs a human (damaged item, fake order number, address change), the assistant says it is escalating but no ticket row is written yet. This is the next guardrail fix.
 - **Retrieval is keyword scoring, not semantic search.** A question containing a keyword can match an article that is about something else. Embeddings-based retrieval is a planned upgrade.
 - **The store is currently resolved from a fixed demo domain** in the chat route, not from login or request host. Auth and per-store routing come with deployment.
-- **SQLite is for local development.** The deployment step moves to PostgreSQL.
 - **Order lookup is prompt-guarded, not tool-backed yet.** The assistant is instructed to require an order number and never invent a status; a real order-lookup tool (order number + email) is planned.
 
 ## Roadmap
 
-1. Deploy live (Vercel + PostgreSQL) with per-store routing.
-2. Create tickets for matched-but-needs-a-human cases, not only for no-match cases.
-3. Semantic retrieval over knowledge articles.
-4. Tool-backed order lookup by order number + email.
+1. Create tickets for matched-but-needs-a-human cases, not only for no-match cases.
+2. Semantic retrieval over knowledge articles.
+3. Tool-backed order lookup by order number + email.
 
 ---
 
