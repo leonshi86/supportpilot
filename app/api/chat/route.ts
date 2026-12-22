@@ -91,7 +91,10 @@ export async function POST(req: Request) {
 
   // 查不到：说不知道、转人工，并建一张 escalated 工单（subject 就是顾客原话）。
   // 之后在 npx prisma studio 的 Ticket 表里能看到这张工单。
-  if (articles.length === 0) {
+  const needhuman  = 
+    articles.length === 0 ||
+    articles.some((a) => a.answer.includes('转人工'));
+  if (needhuman) {
     await prisma.ticket.create({
       data: {
         storeId: store.id,
